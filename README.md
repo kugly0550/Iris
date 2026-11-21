@@ -365,7 +365,7 @@ Iris가 카카오톡 데이터베이스에서 새 메시지를 감지하면 `/co
     "chat_id": "...",
     "user_id": "...",
     "message": "[DECRYPTED_MESSAGE_CONTENT]", // 복호화된 메시지 내용, "msg" 필드와 동일
-    "attachment": "[DECRYPTED_ATTACHMENT_INFO]", // 복호화된 attachment 내용 
+    "attachment": "[DECRYPTED_ATTACHMENT_INFO]", // 복호화된 attachment 내용
     "v": "{\"enc\": 0, ...}",           // 원래 'v' 열 값 (JSON 형식)
     // ... chat_logs 테이블의 기타 열 ...
   }
