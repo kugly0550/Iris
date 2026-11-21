@@ -3,7 +3,6 @@
 package party.qwer.iris
 
 import kotlinx.coroutines.flow.MutableSharedFlow
-import java.io.File
 import java.util.concurrent.TimeUnit
 
 // 이미지·영상·파일을 카톡에 넘기기 전에 써 두는 폴더. 카톡이 file:// 로 읽어야 하니 그 사용자 카톡의
@@ -15,6 +14,14 @@ class Main {
     companion object {
         @JvmStatic
         fun main(args: Array<String>) {
+            // 배포 전 실제 폰 설정을 읽기 전용으로 검증한다. 서버/전송기는 시작하지 않는다.
+            if (args.contentEquals(arrayOf("--check-settings"))) {
+                HardwarePreferences.readString("NotificationReferer")
+                HardwarePreferences.readString("d_id")
+                require(Configurable.botId > 0) { "Kakao account ID is missing" }
+                println("Iris settings OK (notification referer, device ID, account ID)")
+                return
+            }
             try {
                 val wsEventFlow = MutableSharedFlow<String>()
 
@@ -52,18 +59,7 @@ class Main {
         }
 
         private fun readNotificationReferer(): String {
-            val appPath = PathUtils.getAppPath()
-            val prefsFile = File("${appPath}shared_prefs/KakaoTalk.hw.perferences.xml")
-            val data = prefsFile.bufferedReader().use {
-                it.readText()
-            }
-            val regex = Regex("""<string name="NotificationReferer">(.*?)</string>""")
-            val match = regex.find(data) ?: throw Exception("failed to extract referer from data")
-
-            val referer =
-                match.groups[1]?.value ?: throw Exception("failed to extract referer from data")
-
-            return referer
+            return HardwarePreferences.readString("NotificationReferer")
         }
     }
 }

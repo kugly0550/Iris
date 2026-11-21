@@ -68,6 +68,9 @@ class Replier {
                 )
                 putExtra("noti_referer", referer)
                 putExtra("chat_id", chatId)
+                // 26.10부터 계정 ID가 없거나 0이면 답장을 조용히 무시한다.
+                // 방 ID/상대 ID가 아니라 현재 Iris 인스턴스의 카카오톡 계정 ID다.
+                putExtra("recipient_id", Configurable.botId)
 
                 putExtra("is_chat_thread_notification", threadId != null)
                 if (threadId != null) {
