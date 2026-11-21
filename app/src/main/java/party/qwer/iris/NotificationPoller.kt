@@ -9,12 +9,14 @@ import android.service.notification.StatusBarNotification
 import kotlin.concurrent.thread
 
 class NotificationPoller {
+    @Volatile private var running = false
     private val cachedSenderIds = mutableSetOf<String>()
     private val processedNotifications = mutableMapOf<String, Long>()
 
     fun startPolling() {
+        running = true
         thread(start = true) {
-            while (true) {
+            while (running) {
                 try {
                     pollNotifications()
                 } catch (e: Exception) {
@@ -24,6 +26,8 @@ class NotificationPoller {
             }
         }
     }
+
+    fun stopPolling() { running = false }
 
     private fun pollNotifications() {
         val sbns = getActiveNotifications()
