@@ -258,7 +258,9 @@ class Replier {
                 return
             }
 
-            val intent = MediaPayload.buildSendIntent(items, ArrayList(uris), room, grantRead = false)
+            val intent = MediaPayload.buildSendIntent(
+                items, ArrayList(uris), room, grantRead = false, botId = Configurable.botId
+            )
 
             try {
                 // 카카오톡 26.9 이후 꺼진 화면에서는 공유 첨부가 처리되지 않는다.

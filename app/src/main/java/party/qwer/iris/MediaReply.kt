@@ -210,29 +210,45 @@ object MediaPayload {
         return target
     }
 
+    // Android 10(API 29) Intent.EXTRA_SHORTCUT_ID 상수값. minSdk=26 호환을 위해 문자열로 둔다.
+    internal const val EXTRA_SHORTCUT_ID = "android.intent.extra.shortcut.ID"
+    // 카카오톡이 audio/* 공유를 일반 파일(type=18)로 내리지 않고 인라인 음성메시지 플레이어(type=5)로
+    // 보내도록 지정하는 내부 메시지 타입 엑스트라 (yoc.Audio = 5).
+    internal const val EXTRA_CHAT_MESSAGE_TYPE_VALUE = "EXTRA_CHAT_MESSAGE_TYPE_VALUE"
+    internal const val KAKAO_AUDIO_MESSAGE_TYPE = 5
+
     /**
-     * ACTION_SEND_MULTIPLE 첨부 intent 공통 생성 — key_id/key_type/direct_share 는
-     * 기존 이미지 경로와 동일 플래그.
+     * ACTION_SEND / ACTION_SEND_MULTIPLE 첨부 intent 공통 생성.
+     *
+     * 카카오톡 26.11.0부터 구형 key_from_direct_share가 제거되고 Android 표준
+     * android.intent.extra.shortcut.ID("<botId>_<roomId>")만 처리한다.
+     * 하위 버전(<= 26.10) 호환을 위해 key_id/key_type/key_from_direct_share도 유지한다.
      */
     fun buildSendIntent(
         items: List<MediaItem>,
         uris: ArrayList<Uri>,
         room: Long,
-        grantRead: Boolean
+        grantRead: Boolean,
+        botId: Long = 0L
     ): Intent {
         val kind = items.firstOrNull()?.kind ?: MediaKind.IMAGE
         val single = uris.size == 1 && kind != MediaKind.IMAGE
+        val shortcutId = if (botId > 0L) "${botId}_$room" else room.toString()
         return Intent(if (single) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {
-        setPackage("com.kakao.talk")
-        putExtra("com.lge.dual.fromAndroidUi", true)
-        type = if (single && kind == MediaKind.VIDEO) items.first().mime else intentType(kind)
-        if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
-        else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-        putExtra("key_id", room)
-        putExtra("key_type", 1)
-        putExtra("key_from_direct_share", true)
-        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-        if (grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setPackage("com.kakao.talk")
+            putExtra("com.lge.dual.fromAndroidUi", true)
+            type = if (single && kind == MediaKind.VIDEO) items.first().mime else intentType(kind)
+            if (single) putExtra(Intent.EXTRA_STREAM, uris.first())
+            else putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+            if (kind == MediaKind.AUDIO) {
+                putExtra(EXTRA_CHAT_MESSAGE_TYPE_VALUE, KAKAO_AUDIO_MESSAGE_TYPE)
+            }
+            putExtra("key_id", room)
+            putExtra("key_type", 1)
+            putExtra("key_from_direct_share", true)
+            putExtra(EXTRA_SHORTCUT_ID, shortcutId)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+            if (grantRead) addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
     }
 

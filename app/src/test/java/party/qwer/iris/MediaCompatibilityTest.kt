@@ -69,5 +69,47 @@ class MediaCompatibilityTest {
         val item = MediaItem("a.png", "image/png", MediaKind.IMAGE, byteArrayOf(1))
         val intent = MediaPayload.buildSendIntent(listOf(item), arrayListOf(Uri.parse("file:///a.png")), 1L, false)
         assertEquals(Intent.ACTION_SEND_MULTIPLE, intent.action)
+        assertEquals("1", intent.getStringExtra(MediaPayload.EXTRA_SHORTCUT_ID))
+    }
+
+    @Test fun directShareShortcutIdUsesBotIdAndRoomForKakao2611() {
+        val item = MediaItem("card.png", "image/png", MediaKind.IMAGE, byteArrayOf(1))
+        val intent = MediaPayload.buildSendIntent(
+            listOf(item),
+            arrayListOf(Uri.parse("file:///card.png")),
+            18492594550287301L,
+            false,
+            botId = 432073261L
+        )
+        assertEquals("432073261_18492594550287301", intent.getStringExtra("android.intent.extra.shortcut.ID"))
+        assertEquals(18492594550287301L, intent.getLongExtra("key_id", 0))
+        assertTrue(intent.getBooleanExtra("key_from_direct_share", false))
+        assertFalse(intent.hasExtra(MediaPayload.EXTRA_CHAT_MESSAGE_TYPE_VALUE))
+    }
+
+    @Test fun audioShareRequestsInlineAudioBubbleWhileFileKeepsRegularFile() {
+        val audio = MediaItem("song.m4a", "audio/mp4", MediaKind.AUDIO, byteArrayOf(1))
+        val audioIntent = MediaPayload.buildSendIntent(
+            listOf(audio),
+            arrayListOf(Uri.parse("file:///song.m4a")),
+            446384046858985L,
+            false,
+            botId = 432073261L
+        )
+        assertEquals(Intent.ACTION_SEND, audioIntent.action)
+        assertEquals("audio/*", audioIntent.type)
+        assertEquals(5, audioIntent.getIntExtra("EXTRA_CHAT_MESSAGE_TYPE_VALUE", 0))
+        assertEquals("432073261_446384046858985", audioIntent.getStringExtra("android.intent.extra.shortcut.ID"))
+
+        val fileM4a = MediaItem("song.m4a", "audio/mp4", MediaKind.FILE, byteArrayOf(1))
+        val fileIntent = MediaPayload.buildSendIntent(
+            listOf(fileM4a),
+            arrayListOf(Uri.parse("file:///song.m4a")),
+            446384046858985L,
+            false,
+            botId = 432073261L
+        )
+        assertEquals("application/octet-stream", fileIntent.type)
+        assertFalse(fileIntent.hasExtra("EXTRA_CHAT_MESSAGE_TYPE_VALUE"))
     }
 }
